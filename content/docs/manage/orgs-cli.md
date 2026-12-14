@@ -7,7 +7,7 @@ summary: >-
   repeating `--org-id` on every command, set a persistent org context with
   `set-context`.
 enableTableOfContents: true
-updatedOn: '2026-11-28T16:14:49.508Z'
+updatedOn: '2026-12-14T15:44:40.984Z'
 ---
 
 Neon's CLI provides an expanding set of commands to manage your organizations.
@@ -48,7 +48,9 @@ See [Orgs - CLI](/docs/cli/orgs#members) to learn more.
 
 ## Manage spending notifications
 
-The `neon orgs spending-limit` commands get, set, and delete the organization's monthly [spending notification](/docs/introduction/spending-notifications) threshold, in US dollars. Despite the command name, this isn't a cap: Neon emails your organization's admins at 80% and 100% of the threshold, and your computes keep running. Setting or deleting the threshold requires an organization Admin, and the commands are available on the Launch and Scale plans:
+The `neon orgs spending-limit` commands get, set, and delete the organization's monthly spending limit in US dollars. Neon emails admins at 80% and 100%. New limits suspend eligible services by default where available. Changing the amount preserves the current setting. For email alerts only, use the [Neon API](/docs/introduction/spending-notifications#manage-spending-notifications-with-the-neon-api).
+
+An organization admin can set a $500 limit with:
 
 ```bash
 neon orgs spending-limit set 500 --org-id org-xxxx-xxxx

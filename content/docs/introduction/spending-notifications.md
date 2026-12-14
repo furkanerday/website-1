@@ -2,15 +2,13 @@
 title: Spending notifications
 subtitle: Get alerts when your organization's Neon spending approaches a threshold you set
 summary: >-
-  Spending notifications alert organization admins when monthly Neon charges on
-  Launch and Scale plans reach 80% and 100% of a configured threshold. Projects
-  continue running and charges accumulate until you raise the threshold or the
-  billing cycle resets. Organization admins set, edit, or disable notifications
-  in the Neon Console or via the Management API.
+  Neon emails organization admins at 80% and 100% of a monthly spending limit.
+  Learn how to check whether the limit suspends eligible services and how to
+  keep email alerts without suspension.
 redirectFrom:
   - /docs/introduction/spending-limit
 enableTableOfContents: true
-updatedOn: '2026-12-01T13:43:03.587Z'
+updatedOn: '2026-12-14T15:44:40.984Z'
 ---
 
 <InfoBlock>
@@ -34,10 +32,10 @@ updatedOn: '2026-12-01T13:43:03.587Z'
 
 Spending notifications help you keep track of your organization's Neon spending. When charges approach the threshold you set, organization admins receive email alerts so they can take action before the bill grows further.
 
-Spending notifications are available on the Launch and Scale plans. You can manage them from the **Billing** page in the Neon Console, with the [Neon CLI](#manage-spending-notifications-with-the-neon-cli), or with the [Neon Management API](#manage-spending-notifications-with-the-neon-api).
+You can manage spending notifications from the **Billing** page in the Neon Console, with the [Neon CLI](#manage-spending-notifications-with-the-neon-cli), or with the [Neon Management API](#manage-spending-notifications-with-the-neon-api).
 
-<Admonition type="comingSoon" title="Automatic project suspension">
-Currently, email alerts are the only available action. Automatic project suspension is coming soon: when the threshold is reached, projects' computes will pause until you raise the threshold or the next monthly billing period begins.
+<Admonition type="important" title="Check the suspension setting">
+Where service suspension is available, new spending limits enable it by default. For email alerts only, set `spending_limit_enabled` to `false` with the [Neon API](#manage-spending-notifications-with-the-neon-api).
 </Admonition>
 
 ## Who can set up spending notifications
@@ -51,7 +49,7 @@ When a spending notification is configured, Neon sends email alerts to organizat
 - When spending reaches 80% of the threshold
 - When spending reaches 100% of the threshold
 
-Neon checks your spending every 15 minutes. Once spending crosses a threshold, an alert email goes out, and reminders continue weekly until you raise the threshold or the billing cycle resets.
+Once spending crosses a threshold, Neon sends an alert email. Reminders continue weekly until you raise the threshold or the billing cycle resets.
 
 ## Enable spending notifications
 
@@ -87,9 +85,9 @@ When your organization's monthly charges reach the threshold:
 - Admins receive a final email alert.
 - A banner appears in the Neon Console showing **Threshold reached**, with a **Manage spending notifications** link that opens the edit dialog.
 
-Projects continue to run, and charges continue to accumulate, until you raise the threshold or the billing cycle resets at the start of the next month. Automatic project suspension is coming soon and will stop compute charges at the threshold.
+If suspension is enabled, Neon suspends eligible services when observed charges on the current invoice reach the limit. Usage monitoring can lag by 1-2 hours, and storage charges continue during suspension. Your bill can exceed the limit.
 
-Spending notifications only send alerts; they don't stop usage. If you need Neon to actively suspend computes when a limit is reached, you can set per-project consumption quotas with the Neon API. These work per project and per consumption metric (compute, storage, and data transfer) rather than on total dollar spend. See [Configure consumption limits](/docs/guides/consumption-limits).
+If suspension is disabled, services keep running. To set separate quotas for compute, storage, or data transfer on one project, see [Configure consumption limits](/docs/guides/consumption-limits).
 
 <Admonition type="note">
 A spending notification threshold applies to the organization's total monthly Neon charges across all projects in that organization. If you belong to multiple organizations, set a separate threshold for each.
@@ -97,7 +95,7 @@ A spending notification threshold applies to the organization's total monthly Ne
 
 ## Manage spending notifications with the Neon CLI
 
-The [`neon orgs spending-limit`](/docs/cli/orgs#spending-limit) commands read, set, and remove the threshold in US dollars. The CLI converts the amount to cents for you:
+The [`neon orgs spending-limit`](/docs/cli/orgs#spending-limit) commands read, set, and remove the threshold in US dollars. The CLI sends only the amount. Changing an existing threshold preserves its suspension setting.
 
 ```bash
 neon orgs spending-limit get --org-id <org_id>
@@ -113,15 +111,26 @@ You can manage spending notifications through the Management API at:
 
 Replace `{org_id}` with your organization ID (see [Finding your org_id](/docs/manage/orgs-api#finding-your-org_id)). Authenticate with a [personal API key](/docs/manage/api-keys#create-a-personal-api-key) or another allowed credential for the Management API.
 
-| Action                      | Method                                                                                                                  | Who can use it                                               |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Read the current threshold  | [Retrieve the organization's notification threshold](/docs/reference/api/organizations/get-organization-spending-limit) | Organization members with **read** access (Launch and Scale) |
-| Set or change the threshold | [Set the organization's notification threshold](/docs/reference/api/organizations/set-organization-spending-limit)      | **Organization admins** only (Launch and Scale)              |
-| Remove the threshold        | [Clear the organization's notification threshold](/docs/reference/api/organizations/delete-organization-spending-limit) | **Organization admins** only (Launch and Scale)              |
+You can read and set limits on Launch V3 and Scale V3. On other paid plans, your organization needs access to the spending limit rollout. The API returns `422` for unsupported plans, including Free.
 
-**Request body (`PUT`):** send `spending_limit_cents` as a positive integer (monthly threshold in **cents**; minimum **1**). For example, `$100.00` per month is `10000`. Values **`0`** and **`null`** are rejected; to clear a threshold, call **`DELETE`** on the same path (idempotent when no threshold is configured).
+| Action                              | Method                                                                         | Who can use it                                                                       |
+| ----------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Read the current threshold          | [GET](/docs/reference/api/organizations/get-organization-spending-limit)       | Organization members with read access                                                |
+| Set or change the threshold         | [PUT](/docs/reference/api/organizations/set-organization-spending-limit)       | Organization admins                                                                  |
+| Turn off suspension and keep emails | `POST` to the `/disable` subpath                                               | Admins on paid plans with spending notifications, even if enforcement is unavailable |
+| Remove the threshold                | [DELETE](/docs/reference/api/organizations/delete-organization-spending-limit) | Admins on all paid plans                                                             |
 
-**Response (`GET` / `PUT` 200):** the API returns `spending_limit_cents`, or `null` when no threshold is set. Alerts at 80% and 100% of the threshold behave the same as for Console-managed notifications; computes are not suspended by this feature.
+Send `PUT` with a positive `spending_limit_cents` amount. For example, to email admins at $80 and $100 without suspending services, send:
+
+```json
+{ "spending_limit_cents": 10000, "spending_limit_enabled": false }
+```
+
+If you omit `spending_limit_enabled`, the API enables suspension for new limits where available and preserves the setting for existing limits.
+
+`GET` and `PUT` return `spending_limit_cents` (`null` when unset). Check `spending_limit_enabled` for the saved setting and `enforcement_status` for progress. When usage data is pending, `current_usage_cents` and `usage_observed_at` can be `null`.
+
+To turn off suspension and keep the current amount and emails, send `POST /organizations/{org_id}/billing/spending_limit/disable` without a body. Services recover asynchronously. To remove the limit and stop emails, send `DELETE` to the original `spending_limit` endpoint.
 
 See the linked API reference pages for response codes, schemas, and **Try it** examples.
 

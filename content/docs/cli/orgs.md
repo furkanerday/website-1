@@ -8,7 +8,7 @@ summary: >-
   organization's monthly spending limit. Use it to look up an org ID before
   running org-scoped commands, or to manage an organization from the terminal.
 enableTableOfContents: true
-updatedOn: '2026-12-04T00:25:48.420Z'
+updatedOn: '2026-12-14T15:48:16.643Z'
 redirectFrom:
   - /docs/reference/cli-orgs
   - /docs/cli/org
@@ -196,7 +196,7 @@ neon orgs invitations create --email dana@example.com --email zhang@example.com 
 
 ## neon orgs spending-limit (#spending-limit)
 
-Gets, sets, and removes the organization's monthly spending limit, which the Console calls the [spending notification](/docs/introduction/spending-notifications) threshold. Available on the Launch and Scale plans.
+Gets, sets, and removes the organization's monthly spending limit. See [spending notifications](/docs/introduction/spending-notifications#manage-spending-notifications-with-the-neon-api) for plan and permission requirements.
 
 <CliUsage command="orgs spending-limit" />
 
@@ -206,7 +206,7 @@ Gets, sets, and removes the organization's monthly spending limit, which the Con
 
 ### neon orgs spending-limit get (#spending-limit-get)
 
-Shows the monthly spending limit, or `Not set`. JSON and YAML output keep the API's `spending_limit_cents` field.
+Shows the monthly spending limit, or `Not set`. When available, the table also shows the limit status, suspension setting, enforcement status, and any warning from the API. JSON and YAML output keep the API's `spending_limit_cents` field.
 
 <CliUsage command="orgs spending-limit get" />
 
@@ -217,13 +217,18 @@ neon orgs spending-limit get
 ```
 
 ```text filename="Output"
-Spending limit for org-xxxxxxxx-xxxxxxxx
-Monthly Limit  $500.00
+Spending notification threshold for org-xxxxxxxx-xxxxxxxx
+Monthly Threshold   $500.00
+Status              off
+Suspension Enabled  false
+Enforcement Status  off
 ```
 
 ### neon orgs spending-limit set (#spending-limit-set)
 
-Sets the monthly spending limit in US dollars, with up to two decimal places. Neon emails organization Admins at 80% and 100% of the limit. Reaching the limit doesn't suspend computes.
+Sets the monthly spending limit in US dollars, with up to two decimal places. Neon emails organization admins at 80% and 100% of the limit.
+
+New limits suspend eligible services by default where available. Changing the amount preserves the current suspension setting. For email alerts only, set `spending_limit_enabled` to `false` through the [Neon API](/docs/introduction/spending-notifications#manage-spending-notifications-with-the-neon-api).
 
 <CliUsage command="orgs spending-limit set" />
 
@@ -246,5 +251,5 @@ neon orgs spending-limit delete
 ```
 
 ```text filename="Output"
-Spending limit removed from org-xxxxxxxx-xxxxxxxx
+Spending notification threshold removed from org-xxxxxxxx-xxxxxxxx
 ```
